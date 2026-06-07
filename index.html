@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>NEXUS GAMING | DRAGÓN ANCESTRAL 3D</title>
+    <!-- ICONO ÉPICO -->
+    <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23ff4400' d='M50 10 L70 35 L85 30 L75 50 L95 70 L70 75 L50 95 L30 75 L5 70 L25 50 L15 30 L30 35Z'/%3E%3Ccircle cx='50' cy='50' r='18' fill='%23ffaa33'/%3E%3C/svg%3E">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', 'Orbitron', sans-serif;
+            overflow-x: hidden;
+            background: #03050b;
+        }
+
+        /* === PANTALLA DRAGÓN 3D === */
+        #dragon-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2000;
+            background: radial-gradient(ellipse at center, #0a0a1a 0%, #010105 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1.2s ease-out, visibility 0s 1.2s;
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #dragon-container.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* Canvas Three.js para el dragón 3D */
+        #dragon-canvas {
+            width: 100%;
+            height: 70%;
+            display: block;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Texto épico sobre el dragón */
+        .dragon-overlay-text {
+            text-align: center;
+            z-index: 10;
+            margin-top: 20px;
+            pointer-events: none;
+        }
+
+        .dragon-overlay-text h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #ffaa44, #ff4422);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 6px;
+            text-shadow: 0 0 30px rgba(255,68,0,0.5);
+            animation: titlePulse 1.5s infinite alternate;
+        }
+
+        .dragon-overlay-text p {
+            color: #ffaa77;
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        /* Botón de entrar GRANDE */
+        .enter-btn {
+            margin-top: 30px;
+            background: linear-gradient(135deg, #ff5500, #cc3300);
+            border: none;
+            color: white;
+            padding: 16px 56px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            border-radius: 60px;
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            letter-spacing: 4px;
+            box-shadow: 0 0 30px rgba(255,68,0,0.7);
+            transition: all 0.3s ease;
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        .enter-btn:hover {
+            transform: scale(1.08);
+            box-shadow: 0 0 55px #ff8844;
+            background: linear-gradient(135deg, #ff7733, #ff5500);
+        }
+
+        /* === LOGIN === */
+        .login-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1500;
+            backdrop-filter: blur(10px);
+            background: rgba(0,0,0,0.75);
+        }
+
+        .login-card {
+            background: rgba(8, 12, 25, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 48px;
+            padding: 2.8rem 2.5rem;
+            width: 100%;
+            max-width: 460px;
+            border: 2px solid #ff6633;
+            box-shadow: 0 0 50px rgba(255,80,0,0.4);
+            animation: cardEnter 0.6s ease-out;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header i {
+            font-size: 4rem;
+            color: #ff7744;
+            text-shadow: 0 0 20px #ff4400;
+            animation: iconShake 2s infinite;
+        }
+
+        .login-header h2 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #fff0c0, #ff8844);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .input-field {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .input-field i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ff8844;
+            font-size: 1.2rem;
+        }
+
+        .input-field input {
+            width: 100%;
+            background: rgba(20, 25, 45, 0.9);
+            border: 1px solid #ff6633;
+            padding: 0.9rem 1rem 0.9rem 3rem;
+            font-size: 1rem;
+            border-radius: 50px;
+            color: #fff;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-field input:focus {
+            border-color: #ff8844;
+            box-shadow: 0 0 15px #ff8844;
+        }
+
+        .login-btn {
+            width: 100%;
+            background: linear-gradient(95deg, #ff5500, #ff8844);
+            border: none;
+            padding: 0.9rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            color: #000;
+            font-family: 'Orbitron', monospace;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .login-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px #ff6633;
+        }
+
+        .login-message {
+            text-align: center;
+            margin-top: 1.2rem;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* === CONTENIDO PRINCIPAL GAMING === */
+        .main-content {
+            display: none;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 4rem;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 0;
+            border-bottom: 1px solid rgba(0,255,255,0.3);
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #aaffff, #00ccff, #7700ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .nav-links a {
+            color: #0ff;
+            text-decoration: none;
+            margin-left: 2rem;
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover {
+            text-shadow: 0 0 10px cyan;
+        }
+
+        .hero {
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 5rem;
+            background: linear-gradient(135deg, #fff, #0ff, #f0f);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: textShine 3s linear infinite;
+        }
+
+        .hero-glow {
+            font-size: 1.5rem;
+            color: #0ff;
+            margin: 1rem 0;
+        }
+
+        .cta-button {
+            background: rgba(0,255,255,0.1);
+            border: 2px solid #0ff;
+            color: #0ff;
+            padding: 1rem 2.5rem;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            width: fit-content;
+            margin: 2rem auto 0;
+            transition: 0.3s;
+        }
+
+        .cta-button:hover {
+            background: #0ff;
+            color: #000;
+            box-shadow: 0 0 40px cyan;
+        }
+
+        .games-section {
+            margin: 5rem 0;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            background: linear-gradient(45deg, #fff, #0ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .game-card {
+            background: rgba(10,20,35,0.6);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid rgba(0,255,255,0.3);
+            transition: all 0.4s;
+            cursor: pointer;
+        }
+
+        .game-card:hover {
+            transform: translateY(-15px);
+            border-color: #0ff;
+            box-shadow: 0 20px 35px rgba(0,255,255,0.2);
+        }
+
+        .game-card i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            border-top: 1px solid rgba(0,255,255,0.2);
+            margin-top: 3rem;
+        }
+
+        /* Animaciones */
+        @keyframes titlePulse {
+            0% { text-shadow: 0 0 10px rgba(255,68,0,0.5); letter-spacing: 4px; }
+            100% { text-shadow: 0 0 35px rgba(255,68,0,0.9); letter-spacing: 8px; }
+        }
+        @keyframes cardEnter {
+            from { opacity: 0; transform: scale(0.9) translateY(30px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes iconShake {
+            0%,100% { transform: rotate(0deg); }
+            25% { transform: rotate(8deg); }
+            75% { transform: rotate(-8deg); }
+        }
+        @keyframes textShine {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        @media (max-width: 768px) {
+            .main-content { padding: 1rem; }
+            .hero h1 { font-size: 2.5rem; }
+            .enter-btn { font-size: 1.2rem; padding: 12px 35px; }
+            .dragon-overlay-text h1 { font-size: 1.8rem; }
+            .nav-links a { margin-left: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PANTALLA DRAGÓN 3D ANIMADO -->
+    <div id="dragon-container">
+        <canvas id="dragon-canvas"></canvas>
+        <div class="dragon-overlay-text">
+            <h1>★ DRAGÓN ANCESTRAL ★</h1>
+            <p>𓂀 El fuego eterno te observa desde las sombras 𓂀</p>
+        </div>
+        <button class="enter-btn" id="enterBtn">
+            <i class="fas fa-fire"></i>  ENTRAR AL PORTAL  <i class="fas fa-dragon"></i>
+        </button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="login-wrapper" id="loginWrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fas fa-dragon"></i>
+                <h2>FORJA DE HÉROES</h2>
+                <p style="color:#ffaa77;">⚔️ Solo los elegidos pueden pasar ⚔️</p>
+            </div>
+            <form id="loginForm">
+                <div class="input-field">
+                    <i class="fas fa-user-astronaut"></i>
+                    <input type="text" id="username" placeholder="Nombre del guerrero" autocomplete="off">
+                </div>
+                <div class="input-field">
+                    <i class="fas fa-key"></i>
+                    <input type="password" id="password" placeholder="Runa ancestral">
+                </div>
+                <button type="submit" class="login-btn"><i class="fas fa-fire"></i> INGRESAR AL NEXUS</button>
+                <div id="loginMsg" class="login-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL GAMING -->
+    <div class="main-content" id="mainContent">
+        <nav class="navbar">
+            <div class="logo"><i class="fas fa-microchip"></i> NEXUS//GAMING</div>
+            <div class="nav-links">
+                <a href="#">HOME</a>
+                <a href="#">ARENA</a>
+                <a href="#">RANKINGS</a>
+                <a href="#">TOURNAMENTS</a>
+            </div>
+        </nav>
+        <div class="hero">
+            <h1>RISE BEYOND REALITY</h1>
+            <div class="hero-glow">⚡ NEXT-GEN COMPETITIVE GAMING ⚡</div>
+            <button class="cta-button">▶ ENTER THE NEXUS <i class="fas fa-arrow-right"></i></button>
+        </div>
+        <div class="games-section">
+            <h2 class="section-title"><i class="fas fa-gamepad"></i> ULTIMATE EXPERIENCES</h2>
+            <div class="cards-grid">
+                <div class="game-card"><i class="fas fa-dragon" style="color:#ff8844;"></i><h3>NEBULA RAIDERS</h3><p>Combate interdimensional con dragones ancestrales</p></div>
+                <div class="game-card"><i class="fas fa-robot" style="color:#0ff;"></i><h3>CYBER STRIKE</h3><p>FPS con IA adaptativa y gráficos cuánticos</p></div>
+                <div class="game-card"><i class="fas fa-ghost" style="color:#f0f;"></i><h3>ECHO ARENA</h3><p>Battle Royale espectral en tiempo real</p></div>
+            </div>
+        </div>
+        <footer>
+            <p>© 2026 NEXUS GAMING — El dragón ancestral siempre vigila tu legado</p>
+        </footer>
+    </div>
+
+    <!-- Three.js y animación del dragón 3D -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // ==================== DRAGÓN 3D COMPLETO ====================
+        const container = document.getElementById('dragon-container');
+        const canvas = document.getElementById('dragon-canvas');
+        
+        // Escena, cámara, renderizador
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x010105);
+        scene.fog = new THREE.FogExp2(0x010105, 0.008);
+        
+        // Cámara con vista dramática
+        const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+        camera.position.set(0, 2, 8);
+        camera.lookAt(0, 1, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true });
+        
+        function resize() {
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            renderer.setSize(width, height);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        }
+        window.addEventListener('resize', resize);
+        resize();
+        
+        // ========== LUZ ==========
+        const ambientLight = new THREE.AmbientLight(0x222222);
+        scene.add(ambientLight);
+        
+        const mainLight = new THREE.DirectionalLight(0xffaa66, 1);
+        mainLight.position.set(2, 5, 3);
+        scene.add(mainLight);
+        
+        const backLight = new THREE.PointLight(0xff4400, 0.8);
+        backLight.position.set(-1, 2, -3);
+        scene.add(backLight);
+        
+        const fillLight = new THREE.PointLight(0x2266ff, 0.5);
+        fillLight.position.set(1, 1, 2);
+        scene.add(fillLight);
+        
+        // Luz de fuego parpadeante
+        const fireLight = new THREE.PointLight(0xff3300, 1.2, 12);
+        fireLight.position.set(0.5, 0.5, 1.5);
+        scene.add(fireLight);
+        
+        // ========== DRAGÓN ==========
+        const dragonGroup = new THREE.Group();
+        
+        // Cuerpo principal
+        const bodyGeo = new THREE.CylinderGeometry(0.7, 0.6, 1.5, 32);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x8B2500, roughness: 0.4, metalness: 0.7, emissive: 0x331100 });
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        body.position.y = 0;
+        body.castShadow = true;
+        dragonGroup.add(body);
+        
+        // Pecho
+        const chestGeo = new THREE.SphereGeometry(0.65, 32, 32);
+        const chestMat = new THREE.MeshStandardMaterial({ color: 0xA03010, roughness: 0.3, metalness: 0.5 });
+        const chest = new THREE.Mesh(chestGeo, chestMat);
+        chest.position.set(0, 0.3, 0.7);
+        dragonGroup.add(chest);
+        
+        // Cabeza
+        const headGeo = new THREE.SphereGeometry(0.65, 32, 32);
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xB83A0C, roughness: 0.3 });
+        const head = new THREE.Mesh(headGeo, headMat);
+        head.position.set(0, 0.45, 1.2);
+        dragonGroup.add(head);
+        
+        // Hocico
+        const snoutGeo = new THREE.CylinderGeometry(0.45, 0.5, 0.7, 24);
+        const snoutMat = new THREE.MeshStandardMaterial({ color: 0xCC4411 });
+        const snout = new THREE.Mesh(snoutGeo, snoutMat);
+        snout.position.set(0, 0.4, 1.65);
+        dragonGroup.add(snout);
+        
+        // Ojos (rojos brillantes)
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0xFF0000, emissive: 0x660000, emissiveIntensity: 0.8 });
+        const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), eyeMat);
+        leftEye.position.set(-0.28, 0.7, 1.55);
+        dragonGroup.add(leftEye);
+        
+        const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), eyeMat);
+        rightEye.position.set(0.28, 0.7, 1.55);
+        dragonGroup.add(rightEye);
+        
+        // Pupilas brillantes
+        const pupilMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity: 0.5 });
+        const leftPupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), pupilMat);
+        leftPupil.position.set(-0.28, 0.68, 1.63);
+        dragonGroup.add(leftPupil);
+        
+        const rightPupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), pupilMat);
+        rightPupil.position.set(0.28, 0.68, 1.63);
+        dragonGroup.add(rightPupil);
+        
+        // Cuernos
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0xFFAA33, metalness: 0.8 });
+        const leftHorn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.55, 12), hornMat);
+        leftHorn.position.set(-0.35, 0.9, 1.3);
+        leftHorn.rotation.z = -0.3;
+        dragonGroup.add(leftHorn);
+        
+        const rightHorn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.55, 12), hornMat);
+        rightHorn.position.set(0.35, 0.9, 1.3);
+        rightHorn.rotation.z = 0.3;
+        dragonGroup.add(rightHorn);
+        
+        // Alas
+        const wingMat = new THREE.MeshStandardMaterial({ color: 0x6B1A00, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+        
+        const leftWing = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.9), wingMat);
+        leftWing.position.set(-1.1, 0.6, 0.2);
+        leftWing.rotation.z = 0.5;
+        leftWing.rotation.x = -0.3;
+        dragonGroup.add(leftWing);
+        
+        const rightWing = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.9), wingMat);
+        rightWing.position.set(1.1, 0.6, 0.2);
+        rightWing.rotation.z = -0.5;
+        rightWing.rotation.x = -0.3;
+        dragonGroup.add(rightWing);
+        
+        // Membranas de alas (planos)
+        const membraneMat = new THREE.MeshStandardMaterial({ color: 0x882200, side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+        const leftMembrane = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), membraneMat);
+        leftMembrane.position.set(-1.5, 0.5, 0.1);
+        leftMembrane.rotation.z = 0.3;
+        dragonGroup.add(leftMembrane);
+        
+        const rightMembrane = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), membraneMat);
+        rightMembrane.position.set(1.5, 0.5, 0.1);
+        rightMembrane.rotation.z = -0.3;
+        dragonGroup.add(rightMembrane);
+        
+        // Cola
+        const tailGeo = new THREE.ConeGeometry(0.25, 0.9, 12);
+        const tailMat = new THREE.MeshStandardMaterial({ color: 0x8B2500 });
+        const tail = new THREE.Mesh(tailGeo, tailMat);
+        tail.position.set(0, -0.2, -1.1);
+        tail.rotation.x = 0.5;
+        dragonGroup.add(tail);
+        
+        // Fuego en la boca (partículas)
+        const fireParticles = [];
+        const fireMat = new THREE.MeshStandardMaterial({ color: 0xFF4400, emissive: 0xFF2200, emissiveIntensity: 0.9 });
+        for(let i = 0; i < 15; i++) {
+            const particle = new THREE.Mesh(new THREE.SphereGeometry(0.05 + Math.random() * 0.07, 8, 8), fireMat);
+            particle.userData = { speed: 0.05 + Math.random() * 0.08, offset: Math.random() * Math.PI * 2 };
+            dragonGroup.add(particle);
+            fireParticles.push(particle);
+        }
+        
+        scene.add(dragonGroup);
+        
+        // ========== SISTEMA DE PARTÍCULAS (estrellas y magia) ==========
+        const starCount = 1500;
+        const starGeometry = new THREE.BufferGeometry();
+        const starPositions = new Float32Array(starCount * 3);
+        for(let i = 0; i < starCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 200;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 100;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 80 - 40;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMatParticle = new THREE.PointsMaterial({ color: 0xffaa66, size: 0.08, transparent: true, opacity: 0.7 });
+        const starsSystem = new THREE.Points(starGeometry, starMatParticle);
+        scene.add(starsSystem);
+        
+        // Partículas de fuego alrededor del dragón
+        const emberCount = 400;
+        const emberGeometry = new THREE.BufferGeometry();
+        const emberPositions = new Float32Array(emberCount * 3);
+        for(let i = 0; i < emberCount; i++) {
+            emberPositions[i*3] = (Math.random() - 0.5) * 4;
+            emberPositions[i*3+1] = Math.random() * 2.5;
+            emberPositions[i*3+2] = (Math.random() - 0.5) * 4;
+        }
+        emberGeometry.setAttribute('position', new THREE.BufferAttribute(emberPositions, 3));
+        const emberMat = new THREE.PointsMaterial({ color: 0xff5500, size: 0.04, transparent: true, blending: THREE.AdditiveBlending });
+        const emberSystem = new THREE.Points(emberGeometry, emberMat);
+        scene.add(emberSystem);
+        
+        // ========== ANIMACIÓN ==========
+        let time = 0;
+        
+        function animateDragon() {
+            requestAnimationFrame(animateDragon);
+            time += 0.016;
+            
+            // Movimiento flotante del dragón
+            dragonGroup.position.y = Math.sin(time * 1.5) * 0.05;
+            dragonGroup.rotation.z = Math.sin(time * 1.2) * 0.03;
+            dragonGroup.rotation.x = Math.sin(time * 1) * 0.02;
+            
+            // Aleteo de alas
+            const wingFlap = Math.sin(time * 4) * 0.4;
+            leftWing.rotation.z = 0.5 + wingFlap * 0.5;
+            rightWing.rotation.z = -0.5 - wingFlap * 0.5;
+            leftMembrane.rotation.z = 0.3 + wingFlap * 0.3;
+            rightMembrane.rotation.z = -0.3 - wingFlap * 0.3;
+            
+            // Luz de fuego parpadeante
+            const fireIntensity = 0.8 + Math.sin(time * 20) * 0.5;
+            fireLight.intensity = 0.9 + Math.sin(time * 25) * 0.6;
+            backLight.intensity = 0.6 + Math.sin(time * 15) * 0.3;
+            
+            // Ojos parpadeantes
+            const eyeGlow = 0.6 + Math.sin(time * 8) * 0.3;
+            leftEye.material.emissiveIntensity = eyeGlow;
+            rightEye.material.emissiveIntensity = eyeGlow;
+            
+            // Partículas de fuego en la boca
+            fireParticles.forEach((part, idx) => {
+                const t = time * 3 + idx;
+                part.position.x = 0.2 + Math.sin(t) * 0.15;
+                part.position.y = 0.45 + Math.cos(t * 1.3) * 0.12;
+                part.position.z = 1.85 + Math.sin(t * 2) * 0.1;
+                const scale = 0.7 + Math.sin(time * 30 + idx) * 0.4;
+                part.scale.set(scale, scale, scale);
+            });
+            
+            // Rotación de estrellas
+            starsSystem.rotation.y += 0.002;
+            starsSystem.rotation.x += 0.001;
+            emberSystem.rotation.y += 0.01;
+            
+            // Cámara suave
+            camera.position.x += (Math.sin(time * 0.3) * 0.1 - camera.position.x) * 0.05;
+            camera.lookAt(0, 0.8, 0);
+            
+            renderer.render(scene, camera);
+        }
+        
+        animateDragon();
+        
+        // ==================== LÓGICA DE PANTALLAS ====================
+        const dragonContainer = document.getElementById('dragon-container');
+        const loginWrapper = document.getElementById('loginWrapper');
+        const mainContent = document.getElementById('mainContent');
+        const enterBtn = document.getElementById('enterBtn');
+        const loginForm = document.getElementById('loginForm');
+        const loginMsg = document.getElementById('loginMsg');
+        
+        // Ocultar dragón, mostrar login
+        enterBtn.addEventListener('click', () => {
+            dragonContainer.classList.add('hide');
+            setTimeout(() => {
+                dragonContainer.style.display = 'none';
+            }, 1200);
+        });
+        
+        // Validación login
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            
+            if(username.length >= 3 && password.length >= 3) {
+                loginMsg.innerHTML = "🔥 ¡EL DRAGÓN TE HA ELEGIDO! ACCESO CONCEDIDO 🔥";
+                loginMsg.style.color = "#aaffaa";
+                setTimeout(() => {
+                    loginWrapper.style.display = 'none';
+                    mainContent.style.display = 'block';
+                }, 1000);
+            } else {
+                loginMsg.innerHTML = "❌ EL DRAGÓN RECHAZA TUS CREDENCIALES (mínimo 3 caracteres) ❌";
+                loginMsg.style.color = "#ff6666";
+                setTimeout(() => loginMsg.innerHTML = "", 2500);
+            }
+        });
+        
+        // Asegurar que el canvas se redimensione correctamente
+        window.dispatchEvent(new Event('resize'));
+    </script>
+</body>
+</html>
